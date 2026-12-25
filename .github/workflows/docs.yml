@@ -1,4 +1,4 @@
-name: Build documentation
+name: Build and deploy documentation
 
 on:
   push:
@@ -34,3 +34,27 @@ jobs:
           done
           test -s videos/demo-RTC-compare-v3.mp4
           test -s videos/thumbs/demo-rtc-compare-v3.jpg
+      - name: Package Pages site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/preview/FluxVLA-Docs
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
